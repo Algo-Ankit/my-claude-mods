@@ -44,7 +44,7 @@ claude plugin uninstall cache-pulse
 .claude-plugin/marketplace.json   lists the mods so Claude Code can install them
 mods/<mod>/.claude-plugin/plugin.json   the mod's name, version and description
 mods/<mod>/hooks/hooks.json        points at the mod's code
-mods/<mod>/hooks/register.ts       the code: hooks on Claude Code's events
+mods/<mod>/hooks/register.tsx      the code: hooks on Claude Code's events
 ```
 
 Check a mod before pushing: `claude plugin validate mods/<mod>`.

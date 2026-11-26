@@ -34,7 +34,7 @@ A popup also warns you shortly before the cache expires: 1 minute before for a 5
 
 ## Settings
 
-Edit the constants at the top of [`hooks/register.ts`](hooks/register.ts): `HANDOVER_PCT`, `HANDOVER_MSGS`, `SOON_MSGS`, `HORIZON`. Then run `/reload-plugins`.
+Edit the constants at the top of [`hooks/register.tsx`](hooks/register.tsx): `HANDOVER_PCT`, `HANDOVER_MSGS`, `SOON_MSGS`, `HORIZON`. Then run `/reload-plugins`.
 
 ## Tests
 
