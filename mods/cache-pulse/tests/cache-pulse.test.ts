@@ -74,8 +74,8 @@ test('after one reply with a 1-hour cache write, the line says HOT with ~59 min 
   await w.clock.advance(60_000) // one minute later
 
   expect(await w.last()).toMatch(/^🔥 HOT 59:00/)
-  // Drawn in the status-line row, not as a ⚠ notice.
-  expect(w.status).toEqual([])
+  // Drawn in the status-line row; the only notice call is the one that clears.
+  expect(w.status).toEqual([undefined])
 })
 
 test('counts your messages and prices the last one from the real token counts', async ($, on) => {
@@ -176,4 +176,10 @@ test('a small young chat gets no advice', async ($, on) => {
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await chat($, w, 3, 25_000)
   expect(await w.last()).toMatch(/· msg 3\/15 · last ≈[\d.]+k$/)
+})
+
+test('on start it clears any notice an older version pinned, so only one line shows', async ($, on) => {
+  const w = engine(on, $)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(w.status).toEqual([undefined])
 })

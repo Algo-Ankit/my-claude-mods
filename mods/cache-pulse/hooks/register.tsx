@@ -196,6 +196,8 @@ export const register: Register = on => {
     ctxAtPrompt = []
     isCompacted = false
     ttl = '5m'
+    // Clear the notice an older version of this mod pinned (it kept its ⚠ line).
+    $.ui.status(undefined)
 
     await $.command.register({
       name: 'cache',

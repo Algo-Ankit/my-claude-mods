@@ -38,7 +38,7 @@ Edit the constants at the top of [`hooks/register.tsx`](hooks/register.tsx): `HA
 
 ## Tests
 
-`claude plugin test mods/cache-pulse` runs 9 tests: the line's text, hot/warm/cold and the countdown, the cost figures against hand-worked examples, which messages count, subagents being ignored, and the handover advice.
+`claude plugin test mods/cache-pulse` runs 10 tests: the line's text, hot/warm/cold and the countdown, the cost figures against hand-worked examples, which messages count, subagents being ignored, and the handover advice.
 
 ## Install
 
