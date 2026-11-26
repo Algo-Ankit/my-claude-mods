@@ -23,8 +23,17 @@ function engine(on: On, $: Dollar) {
     value: { startedAt: 0, context: { window: 1_000_000 }, rateLimits: [] },
   }))
   on('prompt.submit', (_, e) => ({ text: e.text }))
-  const w = { clock, status, toasts, nextUsage: null as TurnUsage | null, last: () => drawnLine($) }
+  const w = {
+    clock,
+    status,
+    toasts,
+    nextUsage: null as TurnUsage | null,
+    hold: null as Promise<void> | null,
+    isWorking: false,
+    last: () => drawnLine($, w.isWorking),
+  }
   on('turn.step', async function* (_, e) {
+    if (w.hold) await w.hold
     return { turnId: e.turnId, index: e.index, answer: 'ok', toolUses: [], stopReason: 'end_turn' as const, usage: w.nextUsage }
   })
   return w
@@ -37,8 +46,8 @@ const STATUS_ROW = {
   props: { text: null, isManaged: false, isWorking: false, maxRows: 5, columns: 160 },
   surface: 'terminal',
 } as const
-async function drawnLine($: Dollar): Promise<string> {
-  const ui = await $.ui.mount(STATUS_ROW)
+async function drawnLine($: Dollar, isWorking = false): Promise<string> {
+  const ui = await $.ui.mount({ ...STATUS_ROW, props: { ...STATUS_ROW.props, isWorking } })
   const text = (await ui.find({ type: 'Text' }))?.text ?? ''
   await ui.unmount()
   return text
@@ -182,4 +191,37 @@ test('on start it clears any notice an older version pinned, so only one line sh
   const w = engine(on, $)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   expect(w.status).toEqual([undefined])
+})
+
+test('while Claude is replying, no countdown: the cache is being refreshed', async ($, on) => {
+  const w = engine(on, $)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await reply($, w, { cache_creation_input_tokens: 10_000, ephemeral_5m_input_tokens: 10_000, ephemeral_1h_input_tokens: 0 })
+
+  // A long reply: the request goes out at 3:00 and takes 3 minutes.
+  await w.clock.advance(180_000)
+  let release = () => {}
+  w.hold = new Promise<void>(r => (release = r))
+  w.isWorking = true
+  const replying = reply($, w, { cache_read_input_tokens: 10_000 })
+  await w.clock.advance(180_000) // 6:00, past the old 5:00 expiry
+  expect(await w.last()).toMatch(/^🔥 HOT · replying \(cache refreshed\) · /)
+  expect(w.toasts).toEqual([]) // no "expires soon" popup mid-reply
+
+  // Reply done at 6:00: the countdown restarts from when it was sent (3:00).
+  release()
+  w.hold = null
+  await replying
+  w.isWorking = false
+  await w.clock.advance(0)
+  expect(await w.last()).toMatch(/^🔥 HOT 2:00 /)
+})
+
+test('while a tool runs between replies, the countdown continues and says so', async ($, on) => {
+  const w = engine(on, $)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await reply($, w, { cache_creation_input_tokens: 10_000, ephemeral_5m_input_tokens: 10_000, ephemeral_1h_input_tokens: 0 })
+  w.isWorking = true // e.g. a long test run: no request in flight
+  await w.clock.advance(60_000)
+  expect(await w.last()).toMatch(/^🔥 HOT 4:00 .*· tool running$/)
 })

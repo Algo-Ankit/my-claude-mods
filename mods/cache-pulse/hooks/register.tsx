@@ -42,6 +42,7 @@ let lastMsgCost = 0 // what your last message really cost, all its requests summ
 let msgCosts: number[] = [] // every message's cost, to spot a heavy one
 let ctxAtPrompt: number[] = [] // context size when each message was sent
 let warnedFor = 0 // expiry alert shown for this cache window already
+let inFlight = 0 // main-thread requests out right now: the cache is being used, it can't lapse
 // session totals, for the /cache report
 let totRead = 0
 let totWrite = 0
@@ -161,12 +162,15 @@ function compute(now: number): View {
   return { state, leftMs, warmCost, coldCost, pct, advice: advise(state, leftMs) }
 }
 
-// One short line under the prompt.
-function line(v: View): string {
-  if (v.state === 'NONE') return '⚪ cache: waiting for first reply'
+// One short line under the prompt. `isWorking`: Claude is busy on your message.
+function line(v: View, isWorking = false): string {
   const last = lastMsgCost > 0 ? ` · last ≈${k(lastMsgCost)}` : ''
   const ctx = `ctx ${v.pct}% · msg ${messages}/${HANDOVER_MSGS}${last}`
-  const tail = v.advice.short ? ` · ${v.advice.short}` : ''
+  // A request is out: it reads (and so refreshes) the cache. No countdown.
+  if (inFlight > 0 && v.state !== 'NONE') return `🔥 HOT · replying (cache refreshed) · ${ctx}`
+  if (v.state === 'NONE') return '⚪ cache: waiting for first reply'
+  // Busy but no request out: a tool is running, and the cache CAN expire now.
+  const tail = (v.advice.short ? ` · ${v.advice.short}` : '') + (isWorking ? ' · tool running' : '')
   if (v.state === 'COLD') {
     return `🧊 COLD (${isCompacted ? 'compacted' : 'expired'}) · next ≈${k(v.coldCost)} · ${ctx}${tail}`
   }
@@ -210,7 +214,7 @@ export const register: Register = on => {
       void $.clock.now().then(now => {
         const v = compute(now)
         // One heads-up per cache window, shortly before it expires.
-        if ((v.state === 'HOT' || v.state === 'WARM') && v.leftMs <= WARN_MS[ttl] && warnedFor !== sentAt) {
+        if (inFlight === 0 && (v.state === 'HOT' || v.state === 'WARM') && v.leftMs <= WARN_MS[ttl] && warnedFor !== sentAt) {
           warnedFor = sentAt
           $.ui.toast(
             `⏰ Cache expires in ${clock(v.leftMs)}: next message ≈${k(v.warmCost)} now, ≈${k(v.coldCost)} after`,
@@ -228,7 +232,7 @@ export const register: Register = on => {
   // if you ever set one, stays and ours goes under it.
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     const { Box, Text } = $.ui.resolve(e)
-    const ours = <Text dimColor>{line(compute(await $.clock.now()))}</Text>
+    const ours = <Text dimColor>{line(compute(await $.clock.now()), e.props.isWorking)}</Text>
     if (!e.props.text) return ours
     return (
       <Box flexDirection="column">
@@ -255,7 +259,14 @@ export const register: Register = on => {
   // cache, so we skip them (e.agentId is set for subagents).
   on('turn.step', async function* ($, e, next) {
     const at = await $.clock.now()
-    const result = yield* next(e)
+    const isMain = e.agentId === undefined
+    if (isMain) inFlight += 1
+    let result
+    try {
+      result = yield* next(e)
+    } finally {
+      if (isMain) inFlight -= 1 // done, failed or interrupted
+    }
     const u = result.usage
     if (e.agentId === undefined && u !== null) {
       sentAt = at

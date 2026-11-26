@@ -35,6 +35,8 @@ So a message sent after the cache expires can cost 12–20× more than the same 
 | --- | --- |
 | 🔥 HOT / 🌤 WARM / 🧊 COLD | Whether the conversation is still cached. WARM is its last 25%. COLD means it expired, or the chat was compacted. |
 | `47:12` | Time left before the cache expires, counted from when the last request was sent. Claude Code picks a 5-minute or 1-hour cache per session; the mod reads which one from the API. |
+| `replying (cache refreshed)` | Shown instead of the countdown while Claude is replying. A request is out, so the cache is in use and can't expire. |
+| `tool running` | Claude is busy but no request is out (e.g. a long test run). The countdown keeps going, because the cache **can** expire during a long tool. |
 | `next ≈8.1k (cold ≈92k)` | What your next message costs now, and what it will cost once the cache is cold. |
 | `ctx 18%` | How full the context window is. |
 | `msg 6/15` | Messages you typed, out of your handover limit. Slash commands and background notices don't count. |
@@ -96,10 +98,11 @@ claude plugin uninstall cache-pulse   # remove
 claude plugin test mods/cache-pulse
 ```
 
-There are 10 tests: the line's text, hot/warm/cold and the countdown, cost figures checked against hand-worked examples, which messages count, subagents being ignored, the four handover cases, and clearing an old version's line.
+There are 12 tests: the line's text, hot/warm/cold and the countdown, cost figures checked against hand-worked examples, which messages count, subagents being ignored, the four handover cases, clearing an old version's line, and no countdown while Claude is replying.
 
 ## Changelog
 
+- **0.3.1**: No countdown or expiry popup while Claude is replying. Says `tool running` when the cache can still expire mid-task.
 - **0.3.0**: Draws in the status-line row instead of a notice, so there's no ⚠. Counts only messages you type. Clears the line an older version left behind. Adds tests.
 - **0.2.0**: Handover advisor, expiry popup, last-message cost, session report in `/cache`.
 - **0.1.0**: Cache state, countdown, next-message forecast.

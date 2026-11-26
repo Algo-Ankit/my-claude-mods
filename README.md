@@ -8,7 +8,7 @@ Mods for [Claude Code](https://claude.com/claude-code) that make it cheaper and 
 
 | Mod | Version | What it does |
 | --- | --- | --- |
-| [cache-pulse](mods/cache-pulse) | 0.3.0 | One status line showing whether your prompt cache is 🔥 HOT / 🌤 WARM / 🧊 COLD, the time until it expires, what your next message will cost, and when a handover to a new session pays off. |
+| [cache-pulse](mods/cache-pulse) | 0.3.1 | One status line showing whether your prompt cache is 🔥 HOT / 🌤 WARM / 🧊 COLD, the time until it expires, what your next message will cost, and when a handover to a new session pays off. |
 
 ## Install
 
