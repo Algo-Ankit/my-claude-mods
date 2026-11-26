@@ -204,9 +204,9 @@ export const register: Register = on => {
 
     // Repaint once a second. Local only: no tokens, no network.
     $.clock.every(1000, () => {
+      $.ui.invalidate('ui.render') // redraw the status-line row below
       void $.clock.now().then(now => {
         const v = compute(now)
-        $.ui.status(line(v))
         // One heads-up per cache window, shortly before it expires.
         if ((v.state === 'HOT' || v.state === 'WARM') && v.leftMs <= WARN_MS[ttl] && warnedFor !== sentAt) {
           warnedFor = sentAt
@@ -221,8 +221,27 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // The line lives in the terminal's status-line row under the prompt: dim,
+  // one row, no ⚠ (that marker is for notices). A status line of your own,
+  // if you ever set one, stays and ours goes under it.
+  on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
+    const { Box, Text } = $.ui.resolve(e)
+    const ours = <Text dimColor>{line(compute(await $.clock.now()))}</Text>
+    if (!e.props.text) return ours
+    return (
+      <Box flexDirection="column">
+        {await next(e)}
+        {ours}
+      </Box>
+    )
+  })
+
   // Each message YOU send: close the previous message's tally, start a new one.
   on('prompt.submit', ($, e, next) => {
+    // Only what a person typed counts: not slash commands, hidden prompts,
+    // or background-task notifications.
+    const isTyped = ['composer', 'bridge', 'sdk'].includes(e.origin.kind)
+    if (!isTyped || e.command !== undefined || e.isMeta === true) return next(e)
     if (lastMsgCost > 0) msgCosts = [...msgCosts, lastMsgCost].slice(-30)
     messages += 1
     lastMsgCost = 0

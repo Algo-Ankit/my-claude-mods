@@ -1,6 +1,6 @@
 # cache-pulse
 
-A Claude Code mod that keeps your prompt cache, and what it is costing you, on one line under the prompt. It costs **zero tokens**: it never calls the model and adds nothing to your prompts. It only reads the token counts the API already returns.
+A Claude Code mod that keeps your prompt cache, and what it is costing you, on one dim line in the status-line row under the prompt. It costs **zero tokens**: it never calls the model and adds nothing to your prompts. It only reads the token counts the API already returns.
 
 ```
 🔥 HOT 47:12 · next ≈8.1k (cold ≈92k) · ctx 18% · msg 6/15 · last ≈12k · ⏳ hand over while warm (saves ≈85k)
@@ -35,6 +35,10 @@ A popup also warns you shortly before the cache expires: 1 minute before for a 5
 ## Settings
 
 Edit the constants at the top of [`hooks/register.ts`](hooks/register.ts): `HANDOVER_PCT`, `HANDOVER_MSGS`, `SOON_MSGS`, `HORIZON`. Then run `/reload-plugins`.
+
+## Tests
+
+`claude plugin test mods/cache-pulse` runs 9 tests: the line's text, hot/warm/cold and the countdown, the cost figures against hand-worked examples, which messages count, subagents being ignored, and the handover advice.
 
 ## Install
 
