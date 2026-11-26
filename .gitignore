@@ -1,0 +1,5 @@
+# written by Claude Code when it loads a mod (editor typings), not source
+.claude-plugin/types/
+**/.claude-plugin/types/
+*.log
+.DS_Store

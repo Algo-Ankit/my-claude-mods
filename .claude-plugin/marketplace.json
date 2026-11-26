@@ -1,0 +1,11 @@
+{
+  "name": "algo-ankit-mods",
+  "owner": { "name": "Algo-Ankit" },
+  "plugins": [
+    {
+      "name": "cache-pulse",
+      "source": "./mods/cache-pulse",
+      "description": "Prompt-cache hot/warm/cold indicator, expiry countdown, next-message cost forecast and handover advice. Zero tokens."
+    }
+  ]
+}
